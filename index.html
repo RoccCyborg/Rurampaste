@@ -11,12 +11,9 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Rurampaste home">
-      <span class="brand-mark">R</span>
-      <span>Rurampaste</span>
-    </a>
+    <a class="brand" href="./"><span class="brand-mark">R</span><span>Rurampaste</span></a>
     <div class="top-actions">
-      <button class="icon-button" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle theme">☼</button>
+      <button class="icon-button" id="themeToggle" type="button" aria-label="Toggle theme">☼</button>
       <a class="github-link" href="https://github.com/RoccCyborg/Rurampaste" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </div>
   </header>
@@ -25,44 +22,54 @@
     <section class="intro">
       <p class="eyebrow">A quiet space for your thoughts</p>
       <h1>Write it. Keep it. <span>Share it.</span></h1>
-      <p class="intro-copy">A lightweight notepad for snippets, drafts, links and ideas.</p>
+      <p class="intro-copy">Organise separate notes into albums. Share one note or an entire album.</p>
     </section>
 
-    <section class="workspace" aria-label="Text editor">
-      <div class="editor-toolbar">
-        <div class="document-label"><span class="status-dot"></span><span id="documentStatus">New note</span></div>
-        <div class="toolbar-actions">
-          <button class="button button-quiet" id="newNoteBtn" type="button">＋ New</button>
-          <button class="button button-quiet" id="saveBtn" type="button">Save note</button>
-          <button class="button button-primary" id="shareBtn" type="button">Share ↗</button>
+    <section id="sharedView" class="shared-view" hidden>
+      <div class="shared-heading"><p class="eyebrow">Shared with you</p><h2 id="sharedTitle">Shared content</h2><p id="sharedDescription"></p></div>
+      <div id="sharedNotes" class="notes-list"></div>
+      <button class="button button-quiet" id="backToApp" type="button">Open my notepad</button>
+    </section>
+
+    <div id="appView">
+      <section class="album-panel">
+        <div class="album-topline">
+          <div><p class="eyebrow">Your collections</p><h2>Note albums</h2></div>
+          <button class="button button-quiet" id="newAlbumBtn" type="button">＋ New album</button>
         </div>
-      </div>
-
-      <label class="sr-only" for="noteTitle">Note title</label>
-      <input id="noteTitle" class="title-input" type="text" maxlength="100" placeholder="Untitled note">
-      <label class="sr-only" for="noteContent">Your text</label>
-      <textarea id="noteContent" class="text-input" placeholder="Start typing here...&#10;&#10;Your notes are saved in this browser when you select Save note." spellcheck="true"></textarea>
-
-      <div class="editor-footer">
-        <span id="wordCount">0 words · 0 characters</span>
-        <button class="text-button" id="copyBtn" type="button">Copy text</button>
-      </div>
-    </section>
-
-    <section class="saved-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Your browser</p>
-          <h2>Saved notes</h2>
+        <div class="album-controls">
+          <label class="sr-only" for="albumSelect">Choose album</label>
+          <select id="albumSelect" aria-label="Choose album"></select>
+          <button class="button button-primary" id="shareAlbumBtn" type="button">Share album ↗</button>
         </div>
-        <span class="note-count" id="noteCount">0 notes</span>
-      </div>
-      <div id="notesList" class="notes-list">
-        <p class="empty-state">No saved notes yet. Write something and select Save note.</p>
-      </div>
-    </section>
+        <p class="album-hint" id="albumHint">An album groups related notes together.</p>
+      </section>
 
-    <p class="privacy-note">Personal notes stay in this browser. Shared links contain the text in the link itself, so anyone with the link can read it. Do not share sensitive information.</p>
+      <section class="workspace" aria-label="Text editor">
+        <div class="editor-toolbar">
+          <div class="document-label"><span class="status-dot"></span><span id="documentStatus">New note</span></div>
+          <div class="toolbar-actions">
+            <button class="button button-quiet" id="newNoteBtn" type="button">＋ New note</button>
+            <button class="button button-quiet" id="saveBtn" type="button">Save note</button>
+            <button class="button button-primary" id="shareBtn" type="button">Share note ↗</button>
+          </div>
+        </div>
+        <label class="sr-only" for="noteTitle">Note title</label>
+        <input id="noteTitle" class="title-input" type="text" maxlength="100" placeholder="Untitled note">
+        <label class="sr-only" for="noteContent">Your text</label>
+        <textarea id="noteContent" class="text-input" placeholder="Start typing here..." spellcheck="true"></textarea>
+        <div class="editor-footer"><span id="wordCount">0 words · 0 characters</span><button class="text-button" id="copyBtn" type="button">Copy text</button></div>
+      </section>
+
+      <section class="saved-section">
+        <div class="section-heading">
+          <div><p class="eyebrow">Inside this album</p><h2 id="albumNotesHeading">Saved notes</h2></div>
+          <span class="note-count" id="noteCount">0 notes</span>
+        </div>
+        <div id="notesList" class="notes-list"><p class="empty-state">This album is empty. Create your first note.</p></div>
+      </section>
+      <p class="privacy-note">Notes and albums are stored in this browser. Share links contain the selected note or album data in the URL; anyone with the link can read it. Shared links are not encrypted or password-protected. Avoid confidential information.</p>
+    </div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
