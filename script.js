@@ -1,183 +1,31 @@
-const $ = (selector) => document.querySelector(selector);
-const titleInput = $("#noteTitle");
-const contentInput = $("#noteContent");
-const notesList = $("#notesList");
-const statusLabel = $("#documentStatus");
-const STORAGE_KEY = "rurampaste-notes-v1";
-
-let notes = loadNotes();
-let activeNoteId = null;
-let toastTimer;
-
-function loadNotes() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function persistNotes() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-}
-
-function showToast(message) {
-  const toast = $("#toast");
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
-}
-
-function updateCount() {
-  const text = contentInput.value;
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  $("#wordCount").textContent = `${words} words · ${text.length} characters`;
-}
-
-function newNote() {
-  activeNoteId = null;
-  titleInput.value = "";
-  contentInput.value = "";
-  statusLabel.textContent = "New note";
-  updateCount();
-  titleInput.focus();
-}
-
-function saveNote() {
-  const title = titleInput.value.trim() || "Untitled note";
-  const content = contentInput.value;
-  if (!content.trim() && !titleInput.value.trim()) {
-    showToast("Write something before saving.");
-    contentInput.focus();
-    return;
-  }
-
-  const now = new Date().toISOString();
-  if (activeNoteId) {
-    const index = notes.findIndex(note => note.id === activeNoteId);
-    if (index !== -1) notes[index] = { ...notes[index], title, content, updatedAt: now };
-    else activeNoteId = null;
-  }
-  if (!activeNoteId) {
-    activeNoteId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
-    notes.unshift({ id: activeNoteId, title, content, updatedAt: now });
-  }
-
-  persistNotes();
-  renderNotes();
-  statusLabel.textContent = "Saved in this browser";
-  showToast("Note saved on this device.");
-}
-
-function renderNotes() {
-  $("#noteCount").textContent = `${notes.length} ${notes.length === 1 ? "note" : "notes"}`;
-  if (!notes.length) {
-    notesList.innerHTML = '<p class="empty-state">No saved notes yet. Write something and select Save note.</p>';
-    return;
-  }
-
-  notesList.replaceChildren();
-  notes.forEach(note => {
-    const card = document.createElement("article");
-    card.className = "note-card";
-    card.tabIndex = 0;
-    const heading = document.createElement("h3");
-    heading.textContent = note.title || "Untitled note";
-    const preview = document.createElement("p");
-    preview.textContent = note.content || "No text";
-    const date = document.createElement("small");
-    date.textContent = `Updated ${new Date(note.updatedAt).toLocaleString()}`;
-    card.append(heading, preview, date);
-    card.addEventListener("click", () => openNote(note.id));
-    card.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openNote(note.id);
-      }
-    });
-    notesList.append(card);
-  });
-}
-
-function openNote(id) {
-  const note = notes.find(item => item.id === id);
-  if (!note) return;
-  activeNoteId = note.id;
-  titleInput.value = note.title;
-  contentInput.value = note.content;
-  statusLabel.textContent = "Editing saved note";
-  updateCount();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-async function copyText() {
-  const text = [titleInput.value, contentInput.value].filter(Boolean).join("\n\n");
-  if (!text) return showToast("Nothing to copy.");
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast("Text copied.");
-  } catch {
-    contentInput.focus();
-    contentInput.select();
-    showToast("Select and copy the text manually.");
-  }
-}
-
-async function shareNote() {
-  const title = titleInput.value.trim() || "Untitled note";
-  const content = contentInput.value;
-  if (!content.trim() && !titleInput.value.trim()) return showToast("Write something before sharing.");
-
-  // The text is encoded in the URL fragment; no server stores the shared content.
-  const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ title, content }))));
-  const url = new URL(window.location.href);
-  url.hash = "share=" + payload;
-  try {
-    await navigator.clipboard.writeText(url.toString());
-    showToast("Share link copied. Anyone with it can read the text.");
-  } catch {
-    window.prompt("Copy this share link:", url.toString());
-  }
-}
-
-function loadSharedNote() {
-  const match = window.location.hash.match(/^#share=(.+)$/);
-  if (!match) return;
-  try {
-    const decoded = decodeURIComponent(escape(atob(match[1])));
-    const shared = JSON.parse(decoded);
-    if (typeof shared.title !== "string" || typeof shared.content !== "string") return;
-    titleInput.value = shared.title;
-    contentInput.value = shared.content;
-    activeNoteId = null;
-    statusLabel.textContent = "Shared text · not saved";
-    updateCount();
-    showToast("Shared text opened. Save it to keep a local copy.");
-  } catch {
-    showToast("This share link is invalid or incomplete.");
-  }
-}
-
-function toggleTheme() {
-  const light = document.documentElement.classList.toggle("light");
-  localStorage.setItem("rurampaste-theme", light ? "light" : "dark");
-}
-
-$("#saveBtn").addEventListener("click", saveNote);
-$("#newNoteBtn").addEventListener("click", newNote);
-$("#copyBtn").addEventListener("click", copyText);
-$("#shareBtn").addEventListener("click", shareNote);
-$("#themeToggle").addEventListener("click", toggleTheme);
-contentInput.addEventListener("input", updateCount);
-titleInput.addEventListener("input", () => {
-  if (activeNoteId) statusLabel.textContent = "Unsaved changes";
-});
-
-if (localStorage.getItem("rurampaste-theme") === "light") {
-  document.documentElement.classList.add("light");
-}
-renderNotes();
-updateCount();
-loadSharedNote();
+const $=s=>document.querySelector(s);
+const titleInput=$("#noteTitle"),contentInput=$("#noteContent"),notesList=$("#notesList"),statusLabel=$("#documentStatus");
+const STORAGE_KEY="rurampaste-albums-v2",OLD_KEY="rurampaste-notes-v1";
+let albums=loadAlbums(),activeAlbumId=albums[0]?.id||null,activeNoteId=null,toastTimer;
+function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)}
+function loadAlbums(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");if(Array.isArray(v)&&v.length)return v;const old=JSON.parse(localStorage.getItem(OLD_KEY)||"[]");return [{id:uid(),name:"My first album",notes:Array.isArray(old)?old:[]}]}catch{return [{id:uid(),name:"My album",notes:[]}]}}
+function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(albums))}
+function currentAlbum(){return albums.find(a=>a.id===activeAlbumId)||albums[0]}
+function currentNotes(){return currentAlbum()?.notes||[]}
+function showToast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2400)}
+function updateCount(){const s=contentInput.value,w=s.trim()?s.trim().split(/\s+/).length:0;$("#wordCount").textContent=w+" words · "+s.length+" characters"}
+function renderAlbums(){const sel=$("#albumSelect");sel.replaceChildren();albums.forEach(a=>{const o=document.createElement("option");o.value=a.id;o.textContent=a.name;sel.append(o)});if(currentAlbum())sel.value=currentAlbum().id;$("#albumHint").textContent=currentAlbum()?currentAlbum().notes.length+" notes in this album.":"Create an album to get started."}
+function renderNotes(){const notes=currentNotes();$("#noteCount").textContent=notes.length+" "+(notes.length===1?"note":"notes");$("#albumNotesHeading").textContent=currentAlbum()?.name||"Saved notes";notesList.replaceChildren();if(!notes.length){const p=document.createElement("p");p.className="empty-state";p.textContent="This album is empty. Create your first note.";notesList.append(p);return}
+notes.forEach(note=>{const card=document.createElement("article");card.className="note-card";const h=document.createElement("h3");h.textContent=note.title||"Untitled note";const p=document.createElement("p");p.textContent=note.content||"No text";const d=document.createElement("small");d.textContent="Updated "+new Date(note.updatedAt).toLocaleString();const actions=document.createElement("div");actions.className="note-card-actions";const edit=document.createElement("button");edit.className="button button-quiet";edit.textContent="Edit";edit.type="button";edit.addEventListener("click",()=>openNote(note.id));const share=document.createElement("button");share.className="button button-quiet";share.textContent="Share note ↗";share.type="button";share.addEventListener("click",()=>shareOne(note));actions.append(edit,share);card.append(h,p,d,actions);notesList.append(card)})}
+function newNote(){activeNoteId=null;titleInput.value="";contentInput.value="";statusLabel.textContent="New note · "+currentAlbum().name;updateCount();titleInput.focus()}
+function saveNote(){const title=titleInput.value.trim()||"Untitled note",content=contentInput.value;if(!content.trim()&&!titleInput.value.trim()){showToast("Write something before saving.");return}const album=currentAlbum(),now=new Date().toISOString();if(activeNoteId){const i=album.notes.findIndex(n=>n.id===activeNoteId);if(i>=0)album.notes[i]={...album.notes[i],title,content,updatedAt:now};else activeNoteId=null}if(!activeNoteId){activeNoteId=uid();album.notes.unshift({id:activeNoteId,title,content,updatedAt:now})}persist();renderAlbums();renderNotes();statusLabel.textContent="Saved in "+album.name;showToast("Note saved in this album.")}
+function openNote(id){const n=currentNotes().find(x=>x.id===id);if(!n)return;activeNoteId=id;titleInput.value=n.title;contentInput.value=n.content;statusLabel.textContent="Editing · "+currentAlbum().name;updateCount();window.scrollTo({top:0,behavior:"smooth"})}
+function encode(obj){return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))}
+function makeShareUrl(data){const u=new URL(window.location.href);u.hash="share="+encode(data);return u.toString()}
+async function copyShare(url,msg){try{await navigator.clipboard.writeText(url);showToast(msg)}catch{window.prompt("Copy this share link:",url)}}
+function shareOne(note){copyShare(makeShareUrl({type:"note",note:{title:note.title,content:note.content}}),"Individual note link copied. Anyone with it can read this note.")}
+function shareAlbum(){const album=currentAlbum();if(!album)return;const notes=album.notes.map(n=>({title:n.title,content:n.content}));if(!notes.length)return showToast("Add at least one note before sharing this album.");copyShare(makeShareUrl({type:"album",album:{name:album.name,notes}}),"Album link copied. Anyone with it can read all notes in this album.")}
+async function copyText(){const s=[titleInput.value,contentInput.value].filter(Boolean).join("\n\n");if(!s)return showToast("Nothing to copy.");try{await navigator.clipboard.writeText(s);showToast("Text copied.")}catch{contentInput.focus();contentInput.select();showToast("Select and copy manually.")}}
+function renderShared(){const m=location.hash.match(/^#share=(.+)$/);if(!m)return false;try{const obj=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(obj.type==="note"&&obj.note){$("#sharedTitle").textContent=obj.note.title||"Shared note";$("#sharedDescription").textContent="Individual note";const card=makeSharedCard(obj.note);$("#sharedNotes").replaceChildren(card)}else if(obj.type==="album"&&obj.album&&Array.isArray(obj.album.notes)){$("#sharedTitle").textContent=obj.album.name||"Shared album";$("#sharedDescription").textContent=obj.album.notes.length+" notes in this album";const list=$("#sharedNotes");list.replaceChildren();obj.album.notes.forEach(n=>list.append(makeSharedCard(n)))}else return false;$("#appView").hidden=true;$("#sharedView").hidden=false;return true}catch{showToast("This share link is invalid or incomplete.");return false}}
+function makeSharedCard(note){const card=document.createElement("article");card.className="shared-note";const h=document.createElement("h3");h.textContent=note.title||"Untitled note";const p=document.createElement("p");p.textContent=note.content||"";card.append(h,p);return card}
+function toggleTheme(){const light=document.documentElement.classList.toggle("light");localStorage.setItem("rurampaste-theme",light?"light":"dark")}
+$("#saveBtn").addEventListener("click",saveNote);$("#newNoteBtn").addEventListener("click",newNote);$("#copyBtn").addEventListener("click",copyText);$("#shareBtn").addEventListener("click",()=>{if(activeNoteId){const n=currentNotes().find(x=>x.id===activeNoteId);if(n)return shareOne(n)}const title=titleInput.value.trim()||"Untitled note",content=contentInput.value;if(!content.trim()&&!titleInput.value.trim())return showToast("Write something before sharing.");shareOne({title,content})});$("#shareAlbumBtn").addEventListener("click",shareAlbum);$("#themeToggle").addEventListener("click",toggleTheme);
+$("#newAlbumBtn").addEventListener("click",()=>{const name=prompt("Name your new album:");if(!name||!name.trim())return;const a={id:uid(),name:name.trim().slice(0,60),notes:[]};albums.unshift(a);activeAlbumId=a.id;activeNoteId=null;persist();renderAlbums();renderNotes();newNote();showToast("Album created.")});
+$("#albumSelect").addEventListener("change",e=>{activeAlbumId=e.target.value;newNote();renderNotes()});$("#backToApp").addEventListener("click",()=>{location.hash="";$("#sharedView").hidden=true;$("#appView").hidden=false});
+contentInput.addEventListener("input",updateCount);titleInput.addEventListener("input",()=>{if(activeNoteId)statusLabel.textContent="Unsaved changes"});if(localStorage.getItem("rurampaste-theme")==="light")document.documentElement.classList.add("light");
+persist();renderAlbums();renderNotes();updateCount();renderShared();
